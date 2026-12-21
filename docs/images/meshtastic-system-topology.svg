@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 400" width="1100" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Meshtastic system topology for phev-ttgo-v2</title>
+  <desc id="d">Outlander PHEV Wi-Fi to ESP32, then a 3-wire UART at 38400 8N1 to the car Meshtastic node, LoRa mesh to the home gateway node, MQTT JSON to Home Assistant.</desc>
+  <defs>
+    <marker id="m0" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker>
+    <marker id="m1" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0969da"/></marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8250df"/></marker>
+    <marker id="m3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+    <style>
+      text { font-family: Inter, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
+      .h1 { font-size: 24px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #57606a; }
+      .b { font-weight: 700; }
+      .t14 { font-size: 14px; }
+      .t13 { font-size: 13px; }
+      .t12 { font-size: 12px; }
+      .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 11.5px; fill: #24292f; }
+      .box { fill: #f6f8fa; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1098" height="398" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
+  <text x="40" y="44" class="h1">Meshtastic system topology: car to Home Assistant</text>
+  <text x="40" y="68" class="sub">No SIM and no IP uplink in the car. Status and commands travel over the LoRa mesh.</text>
+  <rect x="29" y="92" width="130" height="190" rx="10" class="box" style="stroke:#0969da"/>
+  <path d="M29 102 a10 10 0 0 1 10 -10 h110 a10 10 0 0 1 10 10 v2 h-130 z" fill="#0969da"/>
+  <circle cx="94" cy="118" r="12" fill="#0969da" stroke="#fff" stroke-width="2"/><text x="94" y="123" text-anchor="middle" class="t13 b" style="fill:#fff">1</text>
+  <text x="94" y="150" text-anchor="middle" class="t14 b">Mitsubishi</text><text x="94" y="168" text-anchor="middle" class="t14 b">Outlander PHEV</text>
+  <text x="94" y="200" text-anchor="middle" class="t12">Wi-Fi access point</text>
+  <text x="94" y="220" text-anchor="middle" class="t12">SSID</text>
+  <text x="94" y="240" text-anchor="middle" class="mono">REMOTE…</text>
+  <rect x="257" y="92" width="130" height="190" rx="10" class="box" style="stroke:#0969da"/>
+  <path d="M257 102 a10 10 0 0 1 10 -10 h110 a10 10 0 0 1 10 10 v2 h-130 z" fill="#0969da"/>
+  <circle cx="322" cy="118" r="12" fill="#0969da" stroke="#fff" stroke-width="2"/><text x="322" y="123" text-anchor="middle" class="t13 b" style="fill:#fff">2</text>
+  <text x="322" y="150" text-anchor="middle" class="t14 b">ESP32 board</text>
+  <text x="322" y="182" text-anchor="middle" class="t12">phev-ttgo-v2</text>
+  <text x="322" y="202" text-anchor="middle" class="mono">meshtastic_uart</text>
+  <text x="322" y="222" text-anchor="middle" class="mono">TX GPIO17</text>
+  <text x="322" y="242" text-anchor="middle" class="mono">RX GPIO16</text>
+  <rect x="485" y="92" width="130" height="190" rx="10" class="box" style="stroke:#8250df"/>
+  <path d="M485 102 a10 10 0 0 1 10 -10 h110 a10 10 0 0 1 10 10 v2 h-130 z" fill="#8250df"/>
+  <circle cx="550" cy="118" r="12" fill="#8250df" stroke="#fff" stroke-width="2"/><text x="550" y="123" text-anchor="middle" class="t13 b" style="fill:#fff">3</text>
+  <text x="550" y="150" text-anchor="middle" class="t14 b">Car Meshtastic</text><text x="550" y="168" text-anchor="middle" class="t14 b">node</text>
+  <text x="550" y="200" text-anchor="middle" class="t12">Serial Module</text>
+  <text x="550" y="220" text-anchor="middle" class="mono">mode TEXTMSG</text>
+  <text x="550" y="240" text-anchor="middle" class="t12">38400 baud</text>
+  <rect x="713" y="92" width="130" height="190" rx="10" class="box" style="stroke:#8250df"/>
+  <path d="M713 102 a10 10 0 0 1 10 -10 h110 a10 10 0 0 1 10 10 v2 h-130 z" fill="#8250df"/>
+  <circle cx="778" cy="118" r="12" fill="#8250df" stroke="#fff" stroke-width="2"/><text x="778" y="123" text-anchor="middle" class="t13 b" style="fill:#fff">4</text>
+  <text x="778" y="150" text-anchor="middle" class="t14 b">Home gateway</text><text x="778" y="168" text-anchor="middle" class="t14 b">node</text>
+  <text x="778" y="200" text-anchor="middle" class="t12">Wi-Fi / Ethernet</text>
+  <text x="778" y="220" text-anchor="middle" class="t12">MQTT uplink</text>
+  <text x="778" y="240" text-anchor="middle" class="t12">JSON enabled</text>
+  <rect x="941" y="92" width="130" height="190" rx="10" class="box" style="stroke:#1a7f37"/>
+  <path d="M941 102 a10 10 0 0 1 10 -10 h110 a10 10 0 0 1 10 10 v2 h-130 z" fill="#1a7f37"/>
+  <circle cx="1006" cy="118" r="12" fill="#1a7f37" stroke="#fff" stroke-width="2"/><text x="1006" y="123" text-anchor="middle" class="t13 b" style="fill:#fff">5</text>
+  <text x="1006" y="150" text-anchor="middle" class="t14 b">Home Assistant</text>
+  <text x="1006" y="182" text-anchor="middle" class="t12">phev-hass-v2</text>
+  <text x="1006" y="202" text-anchor="middle" class="mono">v2.1.0</text>
+  <text x="1006" y="222" text-anchor="middle" class="t12">Meshtastic</text>
+  <text x="1006" y="242" text-anchor="middle" class="t12">transport</text>
+  <path d="M166 187 H250" stroke="#0969da" stroke-width="4" fill="none" marker-start="url(#m0)" marker-end="url(#m0)"/>
+  <text x="208" y="175" text-anchor="middle" class="t12 b" style="fill:#0969da">Wi-Fi</text>
+  <text x="208" y="211" text-anchor="middle" class="t12 b" style="fill:#0969da">2.4 GHz</text>
+  <path d="M394 187 H478" stroke="#0969da" stroke-width="4" fill="none" marker-start="url(#m1)" marker-end="url(#m1)"/>
+  <text x="436" y="159" text-anchor="middle" class="t12 b" style="fill:#0969da">3-wire UART</text><text x="436" y="175" text-anchor="middle" class="t12 b" style="fill:#0969da">38400 8N1</text>
+  <text x="436" y="211" text-anchor="middle" class="t12 b" style="fill:#0969da">PHEV S / C / A</text>
+  <path d="M622 187 H706" stroke="#8250df" stroke-width="4" fill="none" marker-start="url(#m2)" marker-end="url(#m2)"/>
+  <text x="664" y="159" text-anchor="middle" class="t12 b" style="fill:#8250df">LoRa mesh</text><text x="664" y="175" text-anchor="middle" class="t12 b" style="fill:#8250df">868 / 915 MHz</text>
+  <text x="664" y="211" text-anchor="middle" class="t12 b" style="fill:#8250df">private PSK</text><text x="664" y="227" text-anchor="middle" class="t12 b" style="fill:#8250df">channel</text>
+  <path d="M850 187 H934" stroke="#1a7f37" stroke-width="4" fill="none" marker-start="url(#m3)" marker-end="url(#m3)"/>
+  <text x="892" y="175" text-anchor="middle" class="t12 b" style="fill:#1a7f37">MQTT</text>
+  <text x="892" y="211" text-anchor="middle" class="t12 b" style="fill:#1a7f37">JSON</text>
+  <path d="M29 306 V314 H615 V306" fill="none" stroke="#57606a" stroke-width="2"/>
+  <text x="322" y="336" text-anchor="middle" class="t14 b">In the car</text>
+  <path d="M713 306 V314 H1071 V306" fill="none" stroke="#57606a" stroke-width="2"/>
+  <text x="892" y="336" text-anchor="middle" class="t14 b">At home</text>
+  <rect x="29" y="352" width="1042" height="32" rx="8" fill="#fff8c5" stroke="#bf8700" stroke-width="1.5"/>
+  <text x="550" y="373" text-anchor="middle" class="t13" style="fill:#4d2d00"><tspan class="b">PHEV S</tspan> = status (car → mesh)  ·  <tspan class="b">PHEV C</tspan> = command (mesh → car)  ·  <tspan class="b">PHEV A</tspan> = acknowledgement</text>
+</svg>

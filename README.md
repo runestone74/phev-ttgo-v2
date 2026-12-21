@@ -100,6 +100,10 @@ receives the same lines through the home node's MQTT JSON uplink.
 
 ### Wiring (3 wires)
 
+![Meshtastic UART wiring](docs/images/meshtastic-wiring-uart.svg)
+
+Full guide with board pin tables, Serial Module settings, 12 V power notes and troubleshooting: [docs/meshtastic-wiring.md](docs/meshtastic-wiring.md). System overview: [topology diagram](docs/images/meshtastic-system-topology.svg).
+
 | ESP32 (default) | Meshtastic node |
 |---|---|
 | GPIO17 (TX) | Serial Module RXD pin |
