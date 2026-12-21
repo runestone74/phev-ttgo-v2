@@ -26,6 +26,8 @@ jobs:
             target: esp32
           - board: wifi_only
             target: esp32
+          - board: meshtastic_uart
+            target: esp32
     steps:
       - uses: actions/checkout@v4
         with:

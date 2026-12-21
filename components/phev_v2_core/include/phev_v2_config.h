@@ -14,6 +14,7 @@ extern "C" {
 typedef enum {
     PHEV_NET_LTE = 0,   /* cellular PPP uplink, STA on car WiFi */
     PHEV_NET_WIFI_ONLY, /* home WiFi uplink (optionally alternating with car WiFi) */
+    PHEV_NET_MESHTASTIC, /* no IP uplink: stay on car WiFi, talk to a Meshtastic node over UART */
 } phev_v2_net_mode_t;
 
 typedef struct {
@@ -33,6 +34,8 @@ typedef struct {
     uint32_t critical_12v_mv;
     uint32_t idle_sleep_s;
     bool ha_discovery;
+    char mesh_pin[17];             /* optional command PIN (Meshtastic), empty = disabled */
+    uint32_t mesh_status_interval_s; /* periodic "PHEV S" line, default 300 */
 } phev_v2_config_t;
 
 /* Validation error bits */
@@ -47,6 +50,7 @@ typedef struct {
 #define PHEV_CFG_ERR_OTA_URL (1u << 7)
 #define PHEV_CFG_ERR_PASS (1u << 8)
 #define PHEV_CFG_ERR_IDLE (1u << 9)
+#define PHEV_CFG_ERR_MESH (1u << 10)
 #define PHEV_CFG_ERR_NULL (1u << 31)
 
 void phev_v2_config_default(phev_v2_config_t *cfg);

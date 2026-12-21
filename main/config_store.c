@@ -8,7 +8,7 @@
 
 #define NS "phev_v2"
 #define KEY "cfg"
-#define MAGIC 0x50480002u
+#define MAGIC 0x50480003u
 
 static const char *TAG = "cfg";
 
@@ -21,8 +21,12 @@ typedef struct {
 void config_store_kconfig_defaults(phev_v2_config_t *cfg)
 {
     phev_v2_config_default(cfg);
-#ifdef CONFIG_PHEV_BOARD_WIFI_ONLY
+#if defined(CONFIG_PHEV_BOARD_WIFI_ONLY)
     cfg->net_mode = PHEV_NET_WIFI_ONLY;
+#elif defined(CONFIG_PHEV_BOARD_MESHTASTIC_UART)
+    cfg->net_mode = PHEV_NET_MESHTASTIC;
+    cfg->mesh_status_interval_s = CONFIG_PHEV_MESH_STATUS_INTERVAL_S;
+    phev_v2_strlcpy(cfg->mesh_pin, CONFIG_PHEV_MESH_DEFAULT_PIN, sizeof cfg->mesh_pin);
 #else
     cfg->net_mode = PHEV_NET_LTE;
 #endif

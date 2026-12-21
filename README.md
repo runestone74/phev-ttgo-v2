@@ -92,6 +92,51 @@ Register 2: `33` cool, `34` heat, `35` defrost (optional 2nd value = duration). 
 2. Join it; the captive portal opens `http://192.168.4.1/`.
 3. Enter device id, car WiFi SSID/password (`REMOTE...`, from the car's sticker/app pairing), APN (`YOUR_APN`) or home WiFi, MQTT URI (`mqtts://broker.example.com:8883`), user/password, topic prefix, 12 V thresholds and OTA URL. Settings are validated and stored in NVS.
 
+## Meshtastic UART profile (`meshtastic_uart`)
+
+No SIM and no IP uplink: an ESP32 in the car stays connected to the Outlander PHEV WiFi AP all the time and
+talks to any **stock Meshtastic node** over a 3-wire UART. Home Assistant (`phev-hass-v2`, Meshtastic transport)
+receives the same lines through the home node's MQTT JSON uplink.
+
+### Wiring (3 wires)
+
+| ESP32 (default) | Meshtastic node |
+|---|---|
+| GPIO17 (TX) | Serial Module RXD pin |
+| GPIO16 (RX) | Serial Module TXD pin |
+| GND | GND |
+
+3.3 V logic on both sides; do not connect 5 V to the data pins. Pins, UART port and baud rate are set in
+`menuconfig` → *phev-ttgo v2* → *Meshtastic UART* (`PHEV_MESH_*`).
+
+### Meshtastic Serial Module settings (node in the car)
+
+- Serial Module: **enabled**, mode **`TEXTMSG`**, echo off.
+- RXD/TXD GPIOs: the free pins on your node that you wired above.
+- Baud: **38400** (default here; must match `CONFIG_PHEV_MESH_BAUD`).
+- Use a **private encrypted channel** (own PSK) shared only by the car node and your home node; in TEXTMSG mode
+  the Serial Module sends and receives on the primary channel (index 0).
+- Home node: MQTT uplink with **JSON enabled** so the lines reach your broker.
+
+### Text protocol (shared byte-for-byte with phev-hass-v2)
+
+```
+car -> mesh  PHEV S bat=<0..100|?> chg=<0|1> rem=<min> hvac=<0|1> mode=<off|cool|heat|defrost> t=<min> v12=<mV|?> lk=<0|1>
+car -> mesh  PHEV A <cmd> ok  |  PHEV A <cmd> err=<pin|car|badcmd>
+mesh -> car  PHEV C [pin=<PIN> ]<cmd>
+```
+
+`<cmd>`: `heat`, `cool`, `defrost`, `off`, `lights=on`, `lights=off`, `parking=on`, `parking=off`,
+`status` (sends a fresh `PHEV S` line), `reboot`, `sleep`. A sender prefix such as `N0CALL-9: PHEV C heat` is
+accepted. Example status line: `PHEV S bat=78 chg=0 rem=0 hvac=0 mode=off t=0 v12=12650 lk=1`.
+
+The optional command PIN (`mesh_pin`, 0–16 letters/digits) and the periodic status interval
+(`mesh_status_interval_s`, default 300 s) are set in the `PHEV-REMOTE-SETUP` captive portal and stored in NVS.
+With a PIN set, commands without the matching `pin=` are answered `err=pin`. `err=car` means the car AP is
+not reachable. The 12 V guard still applies: below the low/critical threshold the module deep-sleeps.
+
+Build: `idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;boards/sdkconfig.meshtastic_uart" set-target esp32 build`.
+
 ## Build and flash
 
 ```bash

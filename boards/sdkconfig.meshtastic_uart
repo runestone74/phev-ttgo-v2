@@ -1,0 +1,10 @@
+# Meshtastic UART profile: any ESP32 dev board wired (TX/RX/GND) to a stock Meshtastic node.
+# No IP uplink: the ESP32 stays on the car WiFi AP; status/commands travel over the mesh.
+CONFIG_IDF_TARGET="esp32"
+CONFIG_PHEV_BOARD_MESHTASTIC_UART=y
+CONFIG_PHEV_MESH_UART_PORT=1
+CONFIG_PHEV_MESH_TX_GPIO=17
+CONFIG_PHEV_MESH_RX_GPIO=16
+CONFIG_PHEV_MESH_BAUD=38400
+CONFIG_PHEV_12V_ADC_GPIO=34
+CONFIG_PHEV_SETUP_BUTTON_GPIO=0

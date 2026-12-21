@@ -9,12 +9,36 @@ menu "phev-ttgo v2"
             bool "LilyGO T-SIM-A7670E (ESP32, A7670E LTE Cat-1)"
         config PHEV_BOARD_WIFI_ONLY
             bool "WiFi-only (any ESP32 / ESP32-S3, no modem)"
+        config PHEV_BOARD_MESHTASTIC_UART
+            bool "Meshtastic UART (any ESP32, stock Meshtastic node on UART, no IP uplink)"
     endchoice
 
     config PHEV_BOARD_HAS_MODEM
         bool
         default y if PHEV_BOARD_T_SIM7670G_S3 || PHEV_BOARD_T_SIM_A7670E
         default n
+
+    menu "Meshtastic UART"
+        depends on PHEV_BOARD_MESHTASTIC_UART
+        config PHEV_MESH_UART_PORT
+            int "UART port number"
+            default 1
+        config PHEV_MESH_TX_GPIO
+            int "ESP TX -> Meshtastic RXD GPIO"
+            default 17
+        config PHEV_MESH_RX_GPIO
+            int "ESP RX <- Meshtastic TXD GPIO"
+            default 16
+        config PHEV_MESH_BAUD
+            int "Baud rate (must match Meshtastic Serial Module)"
+            default 38400
+        config PHEV_MESH_STATUS_INTERVAL_S
+            int "Default periodic PHEV S interval (s)"
+            default 300
+        config PHEV_MESH_DEFAULT_PIN
+            string "Default command PIN (empty = disabled)"
+            default ""
+    endmenu
 
     config PHEV_FW_VERSION
         string "Firmware version string"

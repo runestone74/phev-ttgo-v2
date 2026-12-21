@@ -131,6 +131,11 @@ static esp_err_t page_get(httpd_req_t *req)
     httpd_resp_sendstr_chunk(req, c->ha_discovery
         ? "<label><input type=checkbox name=ha_discovery value=1 checked style=width:auto> Home Assistant discovery</label>"
         : "<label><input type=checkbox name=ha_discovery value=1 style=width:auto> Home Assistant discovery</label>");
+#ifdef CONFIG_PHEV_BOARD_MESHTASTIC_UART
+    httpd_resp_sendstr_chunk(req, "<h3>Meshtastic</h3>");
+    field(req, "Command PIN (0-16 letters/digits, blank = none)", "mesh_pin", c->mesh_pin, "text");
+    num_field(req, "Status interval (s)", "mesh_int", c->mesh_status_interval_s);
+#endif
     httpd_resp_sendstr_chunk(req, "<h3>12 V guard &amp; OTA</h3>");
     num_field(req, "Low 12 V sleep (mV)", "low_mv", c->low_12v_sleep_mv);
     num_field(req, "Critical 12 V (mV)", "crit_mv", c->critical_12v_mv);
@@ -189,7 +194,11 @@ static esp_err_t save_post(httpd_req_t *req)
     c.low_12v_sleep_mv = get_u32(body, "low_mv", c.low_12v_sleep_mv);
     c.critical_12v_mv = get_u32(body, "crit_mv", c.critical_12v_mv);
     c.idle_sleep_s = get_u32(body, "idle_s", c.idle_sleep_s);
-#ifndef CONFIG_PHEV_BOARD_HAS_MODEM
+#if defined(CONFIG_PHEV_BOARD_MESHTASTIC_UART)
+    c.net_mode = PHEV_NET_MESHTASTIC;
+    get_str(body, "mesh_pin", c.mesh_pin, sizeof c.mesh_pin, false);
+    c.mesh_status_interval_s = get_u32(body, "mesh_int", c.mesh_status_interval_s);
+#elif !defined(CONFIG_PHEV_BOARD_HAS_MODEM)
     c.net_mode = PHEV_NET_WIFI_ONLY;
 #endif
     uint32_t e = phev_v2_config_validate(&c);

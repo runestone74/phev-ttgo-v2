@@ -28,6 +28,7 @@ void phev_v2_config_default(phev_v2_config_t *cfg)
     cfg->critical_12v_mv = 11400;
     cfg->idle_sleep_s = 600;
     cfg->ha_discovery = true;
+    cfg->mesh_status_interval_s = 300;
 }
 
 static bool valid_id(const char *s)
@@ -59,6 +60,14 @@ uint32_t phev_v2_config_validate(const phev_v2_config_t *cfg)
         if (cfg->home_ssid[0] == '\0' || strlen(cfg->home_ssid) > 32) e |= PHEV_CFG_ERR_HOME_SSID;
     } else if (cfg->net_mode == PHEV_NET_LTE) {
         if (cfg->apn[0] == '\0') e |= PHEV_CFG_ERR_APN;
+    } else if (cfg->net_mode == PHEV_NET_MESHTASTIC) {
+        const char *z = memchr(cfg->mesh_pin, 0, sizeof cfg->mesh_pin);
+        size_t pn = z ? (size_t)(z - cfg->mesh_pin) : sizeof cfg->mesh_pin;
+        if (pn >= sizeof cfg->mesh_pin) e |= PHEV_CFG_ERR_MESH;
+        for (size_t i = 0; i < pn; i++) {
+            if (!isalnum((unsigned char)cfg->mesh_pin[i])) e |= PHEV_CFG_ERR_MESH;
+        }
+        if (cfg->mesh_status_interval_s < 30 || cfg->mesh_status_interval_s > 86400) e |= PHEV_CFG_ERR_MESH;
     } else {
         e |= PHEV_CFG_ERR_APN;
     }
@@ -69,7 +78,7 @@ uint32_t phev_v2_config_validate(const phev_v2_config_t *cfg)
     for (unsigned i = 0; i < 4; i++) {
         if (starts(u, schemes[i]) && strlen(u) > strlen(schemes[i])) sch = true;
     }
-    if (!sch) e |= PHEV_CFG_ERR_MQTT_URI;
+    if (!sch && cfg->net_mode != PHEV_NET_MESHTASTIC) e |= PHEV_CFG_ERR_MQTT_URI;
     size_t pl = strlen(cfg->topic_prefix);
     if (pl == 0 || cfg->topic_prefix[pl - 1] == '/' || strpbrk(cfg->topic_prefix, "+# ")) e |= PHEV_CFG_ERR_PREFIX;
     if (cfg->critical_12v_mv >= cfg->low_12v_sleep_mv || cfg->critical_12v_mv < 10500 ||
@@ -94,5 +103,6 @@ const char *phev_v2_config_error_str(uint32_t e)
     if (e & PHEV_CFG_ERR_OTA_URL) return "OTA URL must use https://";
     if (e & PHEV_CFG_ERR_PASS) return "WiFi passwords must be empty or 8-64 chars";
     if (e & PHEV_CFG_ERR_IDLE) return "idle sleep must be 60-86400 s";
+    if (e & PHEV_CFG_ERR_MESH) return "mesh PIN: 0-16 chars [A-Za-z0-9]; mesh status interval 30-86400 s";
     return "invalid config";
 }

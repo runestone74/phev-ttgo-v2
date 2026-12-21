@@ -19,6 +19,7 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "mesh_uart.h"
 #include "modem_lte.h"
 #include "mqtt_bridge.h"
 #include "net_wifi.h"
@@ -98,7 +99,9 @@ void app_main(void)
     ESP_LOGI(TAG, "phev-ttgo v2 %s, OTA pending verify: %d", CONFIG_PHEV_FW_VERSION, ota_https_pending_verify());
 
     bool provisioned = config_store_load(&g_cfg) == ESP_OK;
-#ifndef CONFIG_PHEV_BOARD_HAS_MODEM
+#if defined(CONFIG_PHEV_BOARD_MESHTASTIC_UART)
+    g_cfg.net_mode = PHEV_NET_MESHTASTIC;
+#elif !defined(CONFIG_PHEV_BOARD_HAS_MODEM)
     g_cfg.net_mode = PHEV_NET_WIFI_ONLY;
 #endif
     uint32_t cfg_err = phev_v2_config_validate(&g_cfg);
@@ -119,6 +122,35 @@ void app_main(void)
         update_12v();
         if (s_power.state == PHEV_PWR_CRITICAL) enter_deep_sleep(s_power.cfg.critical_wake_s, "12V critical at boot");
     }
+
+#if CONFIG_PHEV_BOARD_MESHTASTIC_UART
+    /* Meshtastic: no IP uplink, no LTE, no home WiFi. Stay on the car AP continuously. */
+    {
+        phev_v2_status_t *s = app_status_lock();
+        phev_v2_strlcpy(s->modem_rat, "MESH", sizeof s->modem_rat);
+        app_status_unlock(false);
+    }
+    ESP_ERROR_CHECK(car_wifi_start());
+    ESP_ERROR_CHECK(mesh_uart_start());
+    for (uint32_t mt = 1;; mt++) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        switch (app_take_request()) {
+        case APP_REQ_REBOOT: esp_restart(); break;
+        case APP_REQ_SLEEP: enter_deep_sleep(s_power.cfg.wake_interval_s, "sleep requested"); break;
+        default: break;
+        }
+        if (mt % 10 == 0) update_12v();
+        if (s_power.state != PHEV_PWR_NORMAL) {
+            phev_v2_status_t snap;
+            app_status_snapshot(&snap);
+            uint32_t sl = phev_v2_power_sleep_seconds(&s_power, 0, car_wifi_reachable(), snap.hvac_operating);
+            if (sl) {
+                mesh_uart_send_status();
+                enter_deep_sleep(sl, phev_v2_power_state_str(s_power.state));
+            }
+        }
+    }
+#endif
 
     /* uplink */
     if (g_cfg.net_mode == PHEV_NET_LTE) {

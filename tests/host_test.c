@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "phev_v2_config.h"
+#include "phev_v2_mesh.h"
 #include "phev_v2_power.h"
 #include "phev_v2_protocol.h"
 
@@ -370,6 +371,125 @@ static void test_config_discovery(void)
     CHECK(phev_v2_discovery_payload(pl, sizeof pl, NULL, "demo", "2.0.0", PHEV_DISC_BATTERY) == -1);
 }
 
+
+static void test_mesh(void)
+{
+    phev_v2_status_t s;
+    phev_v2_status_init(&s);
+    char b[128];
+    s.battery_percent = 78; s.charging = false; s.charge_time_remaining = 0; s.hvac_operating = false;
+    s.hvac_mode = PHEV_HVAC_OFF; s.hvac_time = 0; s.battery12v_mv = 12650; s.locked = true;
+    int n = phev_v2_mesh_encode_status(&s, b, sizeof b);
+    CHECK(strcmp(b, "PHEV S bat=78 chg=0 rem=0 hvac=0 mode=off t=0 v12=12650 lk=1\n") == 0);
+    CHECK(n == (int)strlen(b));
+    s.battery_percent = -1; s.battery12v_mv = -1; s.charging = true; s.charge_time_remaining = 95;
+    s.hvac_operating = true; s.hvac_mode = PHEV_HVAC_HEAT; s.hvac_time = 20; s.locked = false;
+    phev_v2_mesh_encode_status(&s, b, sizeof b);
+    CHECK(strcmp(b, "PHEV S bat=? chg=1 rem=95 hvac=1 mode=heat t=20 v12=? lk=0\n") == 0);
+    s.hvac_mode = PHEV_HVAC_COOL; phev_v2_mesh_encode_status(&s, b, sizeof b); CHECK(HAS(b, "mode=cool "));
+    s.hvac_mode = PHEV_HVAC_DEFROST; phev_v2_mesh_encode_status(&s, b, sizeof b); CHECK(HAS(b, "mode=defrost "));
+    /* worst case clamped stays < 80 bytes */
+    s.battery_percent = 5000; s.charge_time_remaining = 999999; s.hvac_time = -50; s.battery12v_mv = 9999999;
+    n = phev_v2_mesh_encode_status(&s, b, sizeof b);
+    CHECK(n > 0 && n < 80 && HAS(b, "bat=100 ") && HAS(b, "rem=9999 ") && HAS(b, "t=0 ") && HAS(b, "v12=99999 "));
+    /* buffer bounds */
+    int full = n, ok = 1;
+    for (int cap = 1; cap <= full; cap++) {
+        char sm[128];
+        memset(sm, 'x', sizeof sm);
+        if (phev_v2_mesh_encode_status(&s, sm, (size_t)cap) != -1 || sm[0] != '\0') ok = 0;
+    }
+    CHECK(ok);
+    CHECK(phev_v2_mesh_encode_status(&s, b, (size_t)full + 1) == full);
+    CHECK(phev_v2_mesh_encode_status(NULL, b, sizeof b) == -1 && b[0] == '\0');
+    CHECK(phev_v2_mesh_encode_status(&s, NULL, 10) == -1);
+
+    /* ACK */
+    phev_v2_mesh_encode_ack("heat", NULL, b, sizeof b); CHECK(strcmp(b, "PHEV A heat ok\n") == 0);
+    phev_v2_mesh_encode_ack("heat", "", b, sizeof b); CHECK(strcmp(b, "PHEV A heat ok\n") == 0);
+    phev_v2_mesh_encode_ack("heat", "pin", b, sizeof b); CHECK(strcmp(b, "PHEV A heat err=pin\n") == 0);
+    phev_v2_mesh_encode_ack("lights=on", "car", b, sizeof b); CHECK(strcmp(b, "PHEV A lights=on err=car\n") == 0);
+    phev_v2_mesh_encode_ack("xyz", "badcmd", b, sizeof b); CHECK(strcmp(b, "PHEV A xyz err=badcmd\n") == 0);
+    phev_v2_mesh_encode_ack(NULL, "badcmd", b, sizeof b); CHECK(strcmp(b, "PHEV A ? err=badcmd\n") == 0);
+    phev_v2_mesh_encode_ack("a b\n", NULL, b, sizeof b); CHECK(strcmp(b, "PHEV A ab ok\n") == 0);
+    CHECK(phev_v2_mesh_encode_ack("heat", NULL, b, 10) == -1 && b[0] == '\0');
+    CHECK(phev_v2_mesh_encode_ack("heat", NULL, b, 16) == 15);
+
+    /* every command */
+    static const struct { const char *l; phev_v2_mesh_kind_t k; size_t ncar; phev_v2_cmd_type_t t0; } cs[] = {
+        {"PHEV C heat", PHEV_MESH_CMD_HEAT, 2, PHEV_CMD_HVAC_MODE},
+        {"PHEV C cool", PHEV_MESH_CMD_COOL, 2, PHEV_CMD_HVAC_MODE},
+        {"PHEV C defrost", PHEV_MESH_CMD_DEFROST, 2, PHEV_CMD_HVAC_MODE},
+        {"PHEV C off", PHEV_MESH_CMD_OFF, 1, PHEV_CMD_AIRCON_OFF},
+        {"PHEV C lights=on", PHEV_MESH_CMD_LIGHTS_ON, 1, PHEV_CMD_HEADLIGHTS_ON},
+        {"PHEV C lights=off", PHEV_MESH_CMD_LIGHTS_OFF, 1, PHEV_CMD_HEADLIGHTS_OFF},
+        {"PHEV C parking=on", PHEV_MESH_CMD_PARKING_ON, 1, PHEV_CMD_PARKING_ON},
+        {"PHEV C parking=off", PHEV_MESH_CMD_PARKING_OFF, 1, PHEV_CMD_PARKING_OFF},
+        {"PHEV C status", PHEV_MESH_CMD_STATUS, 0, PHEV_CMD_NONE},
+        {"PHEV C reboot", PHEV_MESH_CMD_REBOOT, 0, PHEV_CMD_NONE},
+        {"PHEV C sleep", PHEV_MESH_CMD_SLEEP, 0, PHEV_CMD_NONE},
+    };
+    phev_v2_mesh_cmd_t m;
+    for (size_t i = 0; i < sizeof cs / sizeof cs[0]; i++) {
+        CHECK(phev_v2_mesh_parse_line(cs[i].l, NULL, &m) == PHEV_MESH_OK);
+        CHECK(m.kind == cs[i].k && strcmp(m.name, cs[i].l + 7) == 0 && m.car.count == cs[i].ncar);
+        CHECK(cs[i].ncar == 0 || m.car.cmds[0].type == cs[i].t0);
+        CHECK(phev_v2_mesh_needs_car(m.kind) == (cs[i].ncar > 0));
+    }
+    phev_v2_mesh_parse_line("PHEV C heat", "", &m);
+    CHECK(m.car.cmds[0].hvac_mode == PHEV_HVAC_HEAT && m.car.cmds[1].type == PHEV_CMD_AIRCON_ON);
+    phev_v2_mesh_parse_line("PHEV C defrost", NULL, &m); CHECK(m.car.cmds[0].hvac_mode == PHEV_HVAC_DEFROST);
+
+    /* prefixes from the Meshtastic Serial Module, trailing CR/LF/space */
+    CHECK(phev_v2_mesh_parse_line("USER: PHEV C heat", NULL, &m) == PHEV_MESH_OK && m.kind == PHEV_MESH_CMD_HEAT);
+    CHECK(phev_v2_mesh_parse_line("a1b2: PHEV C status\r\n", NULL, &m) == PHEV_MESH_OK && m.kind == PHEV_MESH_CMD_STATUS);
+    CHECK(phev_v2_mesh_parse_line("N0CALL-9: PHEV C pin=1234 cool  ", "1234", &m) == PHEV_MESH_OK && m.kind == PHEV_MESH_CMD_COOL);
+    CHECK(phev_v2_mesh_parse_line("PHEV C   off", NULL, &m) == PHEV_MESH_OK);
+
+    /* PIN */
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=1234 heat", "1234", &m) == PHEV_MESH_OK);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=1234 heat", NULL, &m) == PHEV_MESH_OK);
+    CHECK(phev_v2_mesh_parse_line("PHEV C heat", "1234", &m) == PHEV_MESH_BAD_PIN && strcmp(m.name, "heat") == 0);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=9999 heat", "1234", &m) == PHEV_MESH_BAD_PIN && m.car.count == 0);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=12345 heat", "1234", &m) == PHEV_MESH_BAD_PIN);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin= heat", "1234", &m) == PHEV_MESH_BAD_PIN);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=1234567890123456789012345678901234567890 heat", "1234", &m) == PHEV_MESH_BAD_PIN);
+    CHECK(strcmp(phev_v2_mesh_result_err(PHEV_MESH_BAD_PIN), "pin") == 0 &&
+          strcmp(phev_v2_mesh_result_err(PHEV_MESH_BAD_CMD), "badcmd") == 0 && phev_v2_mesh_result_err(PHEV_MESH_OK) == NULL);
+
+    /* malformed / ignored */
+    CHECK(phev_v2_mesh_parse_line("hello mesh", NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("PHEV S bat=78 chg=0", NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("PHEV A heat ok", NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("PHEV Cheat", NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("", NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line(NULL, NULL, &m) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("PHEV C heat", NULL, NULL) == PHEV_MESH_IGNORED);
+    CHECK(phev_v2_mesh_parse_line("PHEV C ", NULL, &m) == PHEV_MESH_BAD_CMD && strcmp(m.name, "?") == 0);
+    CHECK(phev_v2_mesh_parse_line("PHEV C fly", NULL, &m) == PHEV_MESH_BAD_CMD && strcmp(m.name, "fly") == 0);
+    CHECK(phev_v2_mesh_parse_line("PHEV C HEAT", NULL, &m) == PHEV_MESH_BAD_CMD);
+    CHECK(phev_v2_mesh_parse_line("PHEV C heat now", NULL, &m) == PHEV_MESH_BAD_CMD);
+    CHECK(phev_v2_mesh_parse_line("PHEV C lights=maybe", NULL, &m) == PHEV_MESH_BAD_CMD);
+    CHECK(phev_v2_mesh_parse_line("PHEV C pin=1234", "1234", &m) == PHEV_MESH_BAD_CMD);
+    CHECK(phev_v2_mesh_parse_line("PHEV C averyveryverylongcommandname", NULL, &m) == PHEV_MESH_BAD_CMD &&
+          strlen(m.name) == PHEV_MESH_CMD_NAME_LEN - 1);
+    phev_v2_mesh_encode_ack(m.name, "badcmd", b, sizeof b); CHECK(strlen(b) < 80);
+
+    /* config: mesh fields */
+    phev_v2_config_t c;
+    phev_v2_config_default(&c);
+    CHECK(c.mesh_status_interval_s == 300 && c.mesh_pin[0] == '\0');
+    c.net_mode = PHEV_NET_MESHTASTIC;
+    phev_v2_strlcpy(c.car_ssid, "REMOTE123456", sizeof c.car_ssid);
+    c.mqtt_uri[0] = '\0';
+    CHECK(phev_v2_config_validate(&c) == PHEV_CFG_OK);
+    phev_v2_strlcpy(c.mesh_pin, "1234abcd", sizeof c.mesh_pin); CHECK(phev_v2_config_validate(&c) == PHEV_CFG_OK);
+    phev_v2_strlcpy(c.mesh_pin, "12 34", sizeof c.mesh_pin); CHECK(phev_v2_config_validate(&c) & PHEV_CFG_ERR_MESH);
+    c.mesh_pin[0] = '\0'; c.mesh_status_interval_s = 10; CHECK(phev_v2_config_validate(&c) & PHEV_CFG_ERR_MESH);
+    CHECK(HAS(phev_v2_config_error_str(PHEV_CFG_ERR_MESH), "mesh"));
+    c.mesh_status_interval_s = 300; c.net_mode = PHEV_NET_LTE; CHECK(phev_v2_config_validate(&c) & PHEV_CFG_ERR_MQTT_URI);
+}
+
 int main(void)
 {
     test_status();
@@ -377,6 +497,7 @@ int main(void)
     test_reg29_topics_modem();
     test_power();
     test_config_discovery();
+    test_mesh();
     printf("%d/%d checks passed\n", g_pass, g_pass + g_fail);
     return g_fail ? 1 : 0;
 }
