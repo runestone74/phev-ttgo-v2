@@ -1,0 +1,6 @@
+# WiFi-only profile: any ESP32 / ESP32-S3 dev board, no cellular modem.
+# Uplink is home WiFi; the car AP is polled in alternating windows.
+CONFIG_IDF_TARGET="esp32"
+CONFIG_PHEV_BOARD_WIFI_ONLY=y
+CONFIG_PHEV_12V_ADC_GPIO=34
+CONFIG_PHEV_SETUP_BUTTON_GPIO=0

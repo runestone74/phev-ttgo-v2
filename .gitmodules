@@ -1,0 +1,3 @@
+[submodule "third_party/phevcore"]
+	path = third_party/phevcore
+	url = https://github.com/phev-remote/phevcore
