@@ -108,7 +108,7 @@ static void execute(const phev_v2_cmd_t *c)
     case PHEV_CMD_HEADLIGHTS_OFF: phev_headLights(s_phev, false, NULL); break;
     case PHEV_CMD_PARKING_ON: phev_parkingLights(s_phev, true, NULL); break;
     case PHEV_CMD_PARKING_OFF: phev_parkingLights(s_phev, false, NULL); break;
-    case PHEV_CMD_UPDATE_REGISTER: phev_updateRegister(c->reg, (uint8_t *)c->values, c->value_count); break;
+    case PHEV_CMD_UPDATE_REGISTER: phev_service_setRegister(s_phev->serviceCtx, c->reg, c->values, c->value_count); break;
     default: break;
     }
 }
