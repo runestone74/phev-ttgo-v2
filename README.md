@@ -1,10 +1,10 @@
-# phev-ttgo v2
+# phev-ttgo v2 (previous MITSING-Link)
 
 ESP-IDF v5.x firmware that bridges a **Mitsubishi Outlander PHEV** (car WiFi AP `REMOTE...`) to **MQTT** over **4G LTE Cat-1** or WiFi.
 It is the successor of [phev-remote/phev-ttgo](https://github.com/phev-remote/phev-ttgo) (TTGO T-Call / SIM800 2G, 2020) and uses the
 updated [phev-remote/phevcore](https://github.com/phev-remote/phevcore) (git submodule in `third_party/phevcore`, pinned to `4f4dfee`, March 2026).
 
-It speaks the **same MQTT contract as v1**, so it pairs with **phev-hass-v2** (Home Assistant integration + dashboard), which also keeps supporting v1 modules that are still in the field.
+It speaks the **same MQTT contract as v1**, so it pairs with [phev-hass-v2](https://github.com/runestone74/phev-hass-v2) (Home Assistant integration + dashboard), which also keeps supporting v1 modules that are still in the field. Updates, community discussion, and legacy module support are shared on [MITSING-Link on Facebook](https://www.facebook.com/mitsinglink/).
 
 > Status: builds in CI for all three profiles and the protocol core is unit tested on the host. Not yet tested in a car.
 
