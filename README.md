@@ -176,3 +176,7 @@ Point phev-hass-v2 at the same broker and add the device id. It detects v2 modul
 ## License
 
 See upstream projects for their licenses (phevcore is included as a submodule).
+
+## Support
+
+If you find this project useful and want to support ongoing development, you can [buy me a coffee on Ko-fi](https://ko-fi.com/runestone74).
